@@ -1,69 +1,249 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
+import { Plus, Download, Trash2, CheckCircle2 } from "lucide-react";
+
+type AssetRecord = {
+  id: string;
+  date: string;
+  bank: number;
+  nisa: number;
+  suica: number;
+  creditCard: number;
+};
+
+type CategoryKey = "netWorth" | "nisa" | "bank" | "suica" | "creditCard";
+type PeriodKey = "3M" | "1Y" | "3Y" | "ALL";
+
+const CATEGORIES: Record<CategoryKey, { label: string; color: string }> = {
+  netWorth: { label: "純資産", color: "#10b981" },
+  nisa: { label: "NISA口座", color: "#3b82f6" },
+  bank: { label: "普通預金", color: "#06b6d4" },
+  suica: { label: "Suica", color: "#84cc16" },
+  creditCard: { label: "クレカ負債", color: "#f43f5e" },
+};
 
 export default function Home() {
+  const [records, setRecords] = useState<AssetRecord[]>([]);
+  const [cat, setCat] = useState<CategoryKey>("netWorth");
+  const [period, setPeriod] = useState<PeriodKey>("ALL");
+  const [toast, setToast] = useState<string | null>(null);
+
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [bank, setBank] = useState("");
+  const [nisa, setNisa] = useState("");
+  const [suica, setSuica] = useState("");
+  const [card, setCard] = useState("");
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  useEffect(() => {
+    const saved = localStorage.getItem("asset_records_v1");
+    const list: AssetRecord[] = saved ? JSON.parse(saved) : [];
+    setRecords(list);
+    if (list.length > 0) {
+      const last = list[list.length - 1];
+      setBank(String(last.bank));
+      setNisa(String(last.nisa));
+      setSuica(String(last.suica));
+      setCard(String(last.creditCard));
+    }
+  }, []);
+
+  const saveAll = (next: AssetRecord[]) => {
+    const sorted = [...next].sort((a, b) => a.date.localeCompare(b.date));
+    setRecords(sorted);
+    localStorage.setItem("asset_records_v1", JSON.stringify(sorted));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const item: AssetRecord = {
+      id: crypto.randomUUID(),
+      date,
+      bank: Number(bank) || 0,
+      nisa: Number(nisa) || 0,
+      suica: Number(suica) || 0,
+      creditCard: Number(card) || 0,
+    };
+    saveAll([...records.filter((r) => r.date !== date), item]);
+    notify(`${date} を記録しました`);
+  };
+
+  const chartData = useMemo(() => {
+    const now = new Date();
+    const cutoff = new Date();
+    if (period === "3M") cutoff.setMonth(now.getMonth() - 3);
+    if (period === "1Y") cutoff.setFullYear(now.getFullYear() - 1);
+    if (period === "3Y") cutoff.setFullYear(now.getFullYear() - 3);
+
+    return records
+      .filter((r) => period === "ALL" || new Date(r.date) >= cutoff)
+      .map((r) => ({
+        ...r,
+        netWorth: r.bank + r.nisa + r.suica - r.creditCard,
+      }));
+  }, [records, period]);
+
+  const latest = chartData.length > 0 ? chartData[chartData.length - 1][cat] : 0;
+  const prev = chartData.length > 1 ? chartData[chartData.length - 2][cat] : latest;
+  const diff = latest - prev;
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `asset-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-md min-h-screen bg-slate-950 text-slate-100 p-4 pb-20 space-y-5">
+      {toast && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 bg-emerald-600 text-white text-xs px-4 py-2 rounded-full shadow-lg">
+          <CheckCircle2 className="w-4 h-4" />
+          {toast}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      )}
+
+      <header className="flex items-center justify-between pt-2">
+        <h1 className="text-lg font-bold">資産推移グラフ</h1>
+        <button onClick={exportJson} className="flex items-center gap-1 text-xs bg-slate-800 px-3 py-1.5 rounded-full text-slate-300">
+          <Download className="w-3.5 h-3.5" />
+          バックアップ
+        </button>
+      </header>
+
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {(Object.keys(CATEGORIES) as CategoryKey[]).map((k) => (
+          <button
+            key={k}
+            onClick={() => setCat(k)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${
+              cat === k ? "bg-white text-slate-950" : "bg-slate-900 text-slate-400"
+            }`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {CATEGORIES[k].label}
+          </button>
+        ))}
+      </div>
+
+      <section className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-4">
+        <div>
+          <p className="text-xs text-slate-400">{CATEGORIES[cat].label}（最新）</p>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold">¥{latest.toLocaleString()}</span>
+            {chartData.length > 1 && (
+              <span className={`text-xs font-medium ${diff >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                {diff >= 0 ? "+" : ""}{diff.toLocaleString()}円
+              </span>
+            )}
+          </div>
         </div>
-      </main>
-    </div>
+
+        <div className="h-56 w-full">
+          {chartData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-slate-500">
+              下のフォームから最初の残高を記録してください
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={(v) => v.slice(2, 7)} />
+                <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={(v) => `${Math.round(v / 10000)}万`} width={42} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "12px" }}
+                  formatter={(v: number) => [`¥${v.toLocaleString()}`, CATEGORIES[cat].label]}
+                />
+                <Area type="monotone" dataKey={cat} stroke={CATEGORIES[cat].color} strokeWidth={2} fill={CATEGORIES[cat].color} fillOpacity={0.2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 pt-1">
+          {(["3M", "1Y", "3Y", "ALL"] as PeriodKey[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriod(p)}
+              className={`py-1 rounded-lg text-xs font-medium ${
+                period === p ? "bg-slate-700 text-white" : "bg-slate-950 text-slate-400"
+              }`}
+            >
+              {p === "ALL" ? "全期間" : p}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <form onSubmit={handleSubmit} className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">残高を記録</h2>
+          <span className="text-[11px] text-slate-400">※前回値が自動入力済み</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 text-xs">
+          <div className="col-span-2">
+            <label className="text-slate-400 block mb-1">記録日</label>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
+          </div>
+          <div>
+            <label className="text-slate-400 block mb-1">普通預金 (円)</label>
+            <input type="number" inputMode="numeric" value={bank} onChange={(e) => setBank(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
+          </div>
+          <div>
+            <label className="text-slate-400 block mb-1">NISA口座 (円)</label>
+            <input type="number" inputMode="numeric" value={nisa} onChange={(e) => setNisa(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
+          </div>
+          <div>
+            <label className="text-slate-400 block mb-1">Suica (円)</label>
+            <input type="number" inputMode="numeric" value={suica} onChange={(e) => setSuica(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
+          </div>
+          <div>
+            <label className="text-rose-400 block mb-1">クレカ負債 (円)</label>
+            <input type="number" inputMode="numeric" value={card} onChange={(e) => setCard(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
+          </div>
+        </div>
+
+        <button type="submit" className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white font-medium text-sm py-2.5 rounded-xl">
+          <Plus className="w-4 h-4" />
+          この内容で記録する
+        </button>
+      </form>
+
+      {records.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold text-slate-400">記録履歴</h3>
+          <div className="space-y-1.5">
+            {[...records].reverse().map((r) => (
+              <div key={r.id} className="flex items-center justify-between bg-slate-900/60 px-3 py-2 rounded-lg text-xs border border-slate-800/80">
+                <div>
+                  <span className="font-medium text-slate-200">{r.date}</span>
+                  <span className="ml-3 text-emerald-400">
+                    純資産 ¥{(r.bank + r.nisa + r.suica - r.creditCard).toLocaleString()}
+                  </span>
+                </div>
+                <button onClick={() => saveAll(records.filter((item) => item.id !== r.id))} className="text-slate-500 p-1">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
   );
 }
