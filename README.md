@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 資産推移トラッカー（Moneytree長期管理PWA）
 
-## Getting Started
+Moneytree（無料版）の「過去1年分しかグラフが見られない」という制限を補い、複数年にわたる純資産および口座別・カード別の推移を iPhone のホーム画面からいつでも確認するための個人用Webアプリ（PWA）です。
 
-First, run the development server:
+## 管理している6項目と計算式
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+* **純資産** ＝ `(新NISA + auじぶん銀行 + MIZUHO + 通勤用Suica) - (auPAYゴールド + エポスゴールド)`
+* **資産（プラス）**
+  1. **新NISA**（投資信託評価額）
+  2. **auじぶん銀行**（普通預金）
+  3. **MIZUHO**（普通預金）
+  4. **通勤用Suica**（電子マネー残高）
+* **負債（マイナス）**
+  5. **auPAYゴールド**（利用残高）
+  6. **エポスゴールド**（利用残高）
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 主な機能
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+* **カテゴリー別グラフ切り替え**：純資産および6項目それぞれの推移をワンタップで切り替え表示
+* **西暦フィルター**：「全期間」および各西暦（`2024年`・`2025年`・`2026年`…）ごとの1年推移と年初比の表示
+* **前回値の自動入力**：前回の残高がフォームに自動セットされるため、変化した項目だけを書き換えて素早く記録可能
+* **履歴の編集・上書き**：記録履歴の「編集」ボタンから過去の数値の修正に対応
+* **一括登録・バックアップ復元**：テキスト形式での一括データ登録および JSON ファイルでのバックアップ出力・復元に対応
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## iPhone へのインストール方法（PWA化）
 
-## Learn More
+1. iPhone の **Safari** で公開URL（`https://github.io`）を開く
+2. 画面下部の **共有ボタン（四角から上矢印）** をタップ
+3. **「ホーム画面に追加」** を選択すると、通常のアプリと同じアイコンからフルスクリーンで起動可能
 
-To learn more about Next.js, take a look at the following resources:
+## 運用メモ
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+* データはお使いの端末のブラウザ内（`LocalStorage`）に保存されます（外部サーバーへの送信は一切ありません）。
+* 端末の機種変更時やPCとのデータ移行時は、アプリ右上の **「保存」** ボタンで JSON ファイルを出力し、移行先端末の **「一括登録・復元」** から読み込んでください。
