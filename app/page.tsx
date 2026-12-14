@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
   XAxis,
@@ -132,17 +131,15 @@ export default function Home() {
           chartData.length > 1 && e("span", { className: `text-xs font-medium ${diff >= 0 ? "text-emerald-400" : "text-rose-400"}` }, `${diff >= 0 ? "+" : ""}${diff.toLocaleString()}円`)
         )
       ),
-      e("div", { className: "w-full", style: { height: "220px" } },
+      e("div", { className: "w-full overflow-x-auto flex justify-center" },
         chartData.length === 0
-          ? e("div", { className: "h-full flex items-center justify-center text-xs text-slate-500" }, "下のフォームから最初の残高を記録してください")
-          : e(ResponsiveContainer, { width: "100%", height: 220 },
-              e(AreaChart, { data: chartData, margin: { top: 10, right: 10, left: 0, bottom: 0 } },
-                e(CartesianGrid, { strokeDasharray: "3 3", stroke: "#1e293b" }),
-                e(XAxis, { dataKey: "date", tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: string) => v.slice(2, 7) }),
-                e(YAxis, { tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: number) => `${Math.round(v / 10000)}万`, width: 42 }),
-                e(Tooltip, { contentStyle: { backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "12px" }, formatter: (v: any) => [`¥${Number(v).toLocaleString()}`, CATEGORIES[cat].label] }),
-                e(Area, { type: "monotone", dataKey: cat, stroke: CATEGORIES[cat].color, strokeWidth: 2, fill: CATEGORIES[cat].color, fillOpacity: 0.2, dot: { r: 4, fill: CATEGORIES[cat].color } })
-              )
+          ? e("div", { className: "h-56 flex items-center justify-center text-xs text-slate-500" }, "下のフォームから最初の残高を記録してください")
+          : e(AreaChart, { width: 330, height: 220, data: chartData, margin: { top: 10, right: 10, left: 0, bottom: 0 } },
+              e(CartesianGrid, { strokeDasharray: "3 3", stroke: "#1e293b" }),
+              e(XAxis, { dataKey: "date", tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: string) => v.slice(2, 7) }),
+              e(YAxis, { tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: number) => `${Math.round(v / 10000)}万`, width: 42 }),
+              e(Tooltip, { contentStyle: { backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "12px" }, formatter: (v: any) => [`¥${Number(v).toLocaleString()}`, CATEGORIES[cat].label] }),
+              e(Area, { type: "monotone", dataKey: cat, stroke: CATEGORIES[cat].color, strokeWidth: 2, fill: CATEGORIES[cat].color, fillOpacity: 0.2, dot: { r: 4, fill: CATEGORIES[cat].color } })
             )
       ),
       e("div", { className: "grid grid-cols-4 gap-2 pt-1" },
