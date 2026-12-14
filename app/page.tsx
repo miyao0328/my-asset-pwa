@@ -9,7 +9,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { Plus, Download, Trash2, CheckCircle2, Upload, X } from "lucide-react";
+import { Plus, Download, Trash2, CheckCircle2, Upload, X, Edit2 } from "lucide-react";
 
 type AssetRecord = {
   id: string;
@@ -31,8 +31,6 @@ type CategoryKey =
   | "auCard"
   | "eposCard";
 
-type PeriodKey = "3M" | "1Y" | "3Y" | "ALL";
-
 const CATEGORIES: Record<CategoryKey, { label: string; color: string }> = {
   netWorth: { label: "純資産", color: "#10b981" },
   nisa: { label: "新NISA", color: "#3b82f6" },
@@ -48,7 +46,7 @@ const STORAGE_KEY = "asset_records_v2";
 export default function Home() {
   const [records, setRecords] = useState<AssetRecord[]>([]);
   const [cat, setCat] = useState<CategoryKey>("netWorth");
-  const [period, setPeriod] = useState<PeriodKey>("ALL");
+  const [selectedYear, setSelectedYear] = useState<string>("ALL");
   const [toast, setToast] = useState<string | null>(null);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -64,6 +62,19 @@ export default function Home() {
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
+  };
+
+  const loadRecordToForm = (rec: AssetRecord, showMsg = false) => {
+    setDate(rec.date);
+    setNisa(String(rec.nisa));
+    setAuBank(String(rec.auBank));
+    setMizuho(String(rec.mizuho));
+    setSuica(String(rec.suica));
+    setAuCard(String(rec.auCard));
+    setEposCard(String(rec.eposCard));
+    if (showMsg) {
+      notify(`${rec.date} のデータを下のフォームに読み込みました`);
+    }
   };
 
   const applyLatest = (list: AssetRecord[]) => {
@@ -104,7 +115,7 @@ export default function Home() {
     };
     const updated = [...records.filter((r) => r.date !== date), item];
     saveAll(updated);
-    notify(`${date} の残高を記録しました`);
+    notify(`${date} の残高を保存（上書き）しました`);
   };
 
   const handleBulkImport = () => {
@@ -176,27 +187,34 @@ export default function Home() {
     reader.readAsText(file);
   };
 
-  const chartData = useMemo(() => {
-    const now = new Date();
-    const cutoff = new Date();
-    if (period === "3M") cutoff.setMonth(now.getMonth() - 3);
-    if (period === "1Y") cutoff.setFullYear(now.getFullYear() - 1);
-    if (period === "3Y") cutoff.setFullYear(now.getFullYear() - 3);
+  const availableYears = useMemo(() => {
+    const years = Array.from(new Set(records.map((r) => r.date.slice(0, 4)))).sort();
+    return ["ALL", ...years];
+  }, [records]);
 
-    return records
-      .filter((r) => period === "ALL" || new Date(r.date) >= cutoff)
-      .map((r) => ({
-        ...r,
-        netWorth:
-          r.nisa + r.auBank + r.mizuho + r.suica - r.auCard - r.eposCard,
-      }));
-  }, [records, period]);
+  const chartData = useMemo(() => {
+    const enriched = records.map((r) => ({
+      ...r,
+      netWorth: r.nisa + r.auBank + r.mizuho + r.suica - r.auCard - r.eposCard,
+      label: selectedYear === "ALL" ? r.date.slice(2, 7) : `${Number(r.date.slice(5, 7))}月`,
+    }));
+
+    if (selectedYear === "ALL") {
+      return enriched;
+    }
+    return enriched.filter((r) => r.date.startsWith(selectedYear));
+  }, [records, selectedYear]);
 
   const latest =
     chartData.length > 0 ? chartData[chartData.length - 1][cat] : 0;
-  const prev =
-    chartData.length > 1 ? chartData[chartData.length - 2][cat] : latest;
-  const diff = latest - prev;
+  const firstInPeriod =
+    chartData.length > 0 ? chartData[0][cat] : 0;
+  const diff =
+    selectedYear === "ALL"
+      ? chartData.length > 1
+        ? chartData[chartData.length - 1][cat] - chartData[chartData.length - 2][cat]
+        : 0
+      : latest - firstInPeriod;
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(records, null, 2)], {
@@ -206,6 +224,7 @@ export default function Home() {
     a.href = URL.createObjectURL(blob);
     a.download = `asset-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
+    notify("バックアップファイルをダウンロードしました");
   };
 
   return (
@@ -302,7 +321,7 @@ export default function Home() {
       <section className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-4">
         <div>
           <p className="text-xs text-slate-400">
-            {CATEGORIES[cat].label}（最新）
+            {CATEGORIES[cat].label}（{selectedYear === "ALL" ? "最新" : `${selectedYear}年末`}）
           </p>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-bold">
@@ -315,7 +334,7 @@ export default function Home() {
                 }`}
               >
                 {diff >= 0 ? "+" : ""}
-                {diff.toLocaleString()}円
+                {diff.toLocaleString()}円（{selectedYear === "ALL" ? "前月比" : "年初比"}）
               </span>
             )}
           </div>
@@ -330,9 +349,8 @@ export default function Home() {
             <AreaChart width={330} height={220} data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis
-                dataKey="date"
+                dataKey="label"
                 tick={{ fontSize: 10, fill: "#94a3b8" }}
-                tickFormatter={(v) => v.slice(2, 7)}
               />
               <YAxis
                 tick={{ fontSize: 10, fill: "#94a3b8" }}
@@ -363,18 +381,18 @@ export default function Home() {
           )}
         </div>
 
-        <div className="grid grid-cols-4 gap-2 pt-1">
-          {(["3M", "1Y", "3Y", "ALL"] as PeriodKey[]).map((p) => (
+        <div className="flex gap-1.5 overflow-x-auto pt-1">
+          {availableYears.map((yr) => (
             <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`py-1 rounded-lg text-xs font-medium ${
-                period === p
+              key={yr}
+              onClick={() => setSelectedYear(yr)}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
+                selectedYear === yr
                   ? "bg-slate-700 text-white"
                   : "bg-slate-950 text-slate-400"
               }`}
             >
-              {p === "ALL" ? "全期間" : p}
+              {yr === "ALL" ? "全期間" : `${yr}年`}
             </button>
           ))}
         </div>
@@ -385,9 +403,9 @@ export default function Home() {
         className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">残高を記録</h2>
+          <h2 className="text-sm font-semibold">残高を記録・修正</h2>
           <span className="text-[11px] text-slate-400">
-            ※前回値が自動入力済み
+            ※同じ日付で保存すると上書き
           </span>
         </div>
 
@@ -483,17 +501,17 @@ export default function Home() {
           className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white font-medium text-sm py-2.5 rounded-xl"
         >
           <Plus className="w-4 h-4" />
-          この内容で記録する
+          この内容で保存（上書き）する
         </button>
       </form>
 
       {records.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-xs font-semibold text-slate-400">記録履歴</h3>
+          <h3 className="text-xs font-semibold text-slate-400">
+            記録履歴（{selectedYear === "ALL" ? "全期間" : `${selectedYear}年`}：{chartData.length}件）
+          </h3>
           <div className="space-y-1.5">
-            {[...records].reverse().map((r) => {
-              const net =
-                r.nisa + r.auBank + r.mizuho + r.suica - r.auCard - r.eposCard;
+            {[...chartData].reverse().map((r) => {
               return (
                 <div
                   key={r.id}
@@ -502,17 +520,26 @@ export default function Home() {
                   <div>
                     <span className="font-medium text-slate-200">{r.date}</span>
                     <span className="ml-3 text-emerald-400">
-                      純資産 ¥{net.toLocaleString()}
+                      純資産 ¥{r.netWorth.toLocaleString()}
                     </span>
                   </div>
-                  <button
-                    onClick={() =>
-                      saveAll(records.filter((item) => item.id !== r.id))
-                    }
-                    className="text-slate-500 p-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => loadRecordToForm(r, true)}
+                      className="flex items-center gap-1 text-indigo-400 bg-indigo-950/60 px-2 py-1 rounded"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                      編集
+                    </button>
+                    <button
+                      onClick={() =>
+                        saveAll(records.filter((item) => item.id !== r.id))
+                      }
+                      className="text-slate-500 p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
