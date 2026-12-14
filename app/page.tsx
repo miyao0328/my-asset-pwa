@@ -47,6 +47,9 @@ export default function Home() {
   const [toast, setToast] = useState<string | null>(null);
   const [showBulk, setShowBulk] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [manualText, setManualText] = useState("");
+
 
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [nisa, setNisa] = useState("");
@@ -92,45 +95,57 @@ export default function Home() {
     localStorage.setItem("asset_records_v2", JSON.stringify(sorted));
   };
 
+  const parseAndFill = (rawText: string) => {
+    const normalized = rawText.replace(/\r?\n/g, " ").replace(/\s+/g, " ");
+    const getVal = (pattern: string) => {
+      const m = normalized.match(
+        new RegExp(`(?:${pattern})\\s*[^0-9]{0,25}?[-−]?[¥￥]\\s*([0-9,]+)`)
+      );
+      return m && m[1] ? m[1].replace(/,/g, "") : "";
+    };
+
+    const vNisa = getVal("投資信託\\s*新NISA口座|新NISA口座|新NISA");
+    const vAuBank = getVal("auじぶん銀行|普通預金");
+    const vMizuho = getVal("MIZUHO|みずほ|普通(?!預金)");
+    const vSuica = getVal("通勤用\\s*Suica|通勤用|スイカ|Suica");
+    const vAuCard = getVal("au\\s*PAY\\s*ゴールド|ゴールド\\s*Mastercard|ゴールドマスター");
+    const vEpos = getVal("エポスゴールドカード|エポスゴールド");
+
+    let count = 0;
+    if (vNisa) { setNisa(vNisa); count++; }
+    if (vAuBank) { setAuBank(vAuBank); count++; }
+    if (vMizuho) { setMizuho(vMizuho); count++; }
+    if (vSuica) { setSuica(vSuica); count++; }
+    if (vAuCard) { setAuCard(vAuCard); count++; }
+    if (vEpos) { setEposCard(vEpos); count++; }
+
+    setDate(new Date().toISOString().slice(0, 10));
+    if (count > 0) {
+      notify(`${count}項目の数字を自動入力しました`);
+      setShowPasteBox(false);
+      setManualText("");
+    } else {
+      notify("金額が見つかりませんでした。手動枠を確認してください");
+      setShowPasteBox(true);
+    }
+  };
+
   const handlePasteFromClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (!text) {
-        notify("クリップボードが空です");
+        notify("クリップボードが空です。手動で貼り付けてください");
+        setShowPasteBox(true);
         return;
       }
-      const getVal = (pattern: string) => {
-        const m = text.match(
-          new RegExp("(?:(?:" + pattern + "))[^¥￥0-9]{0,30}[¥￥]?([0-9,]+)")
-        );
-        return m && m[1] ? m[1].replace(/,/g, "") : "";
-      };
-
-      const vNisa = getVal("新NISA口座|新NISA");
-      const vAuBank = getVal("auじぶん銀行|普通預金");
-      const vMizuho = getVal("MIZUHO|みずほ|普通(?!預金)");
-      const vSuica = getVal("通勤用|スイカ|Suica");
-      const vAuCard = getVal("au PAY ゴールド|ゴールド Mastercard|ゴールドマスター");
-      const vEpos = getVal("エポスゴールドカード|エポスゴールド");
-
-      let count = 0;
-      if (vNisa) { setNisa(vNisa); count++; }
-      if (vAuBank) { setAuBank(vAuBank); count++; }
-      if (vMizuho) { setMizuho(vMizuho); count++; }
-      if (vSuica) { setSuica(vSuica); count++; }
-      if (vAuCard) { setAuCard(vAuCard); count++; }
-      if (vEpos) { setEposCard(vEpos); count++; }
-
-      setDate(new Date().toISOString().slice(0, 10));
-      if (count > 0) {
-        notify(`${count}項目の数字を自動入力しました`);
-      } else {
-        notify("文字から金額を見つけられませんでした");
-      }
+      parseAndFill(text);
     } catch {
-      notify("貼り付けの許可が必要です");
+      notify("自動読取が拒否されました。下の枠に貼り付けてください");
+      setShowPasteBox(true);
     }
   };
+
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -416,18 +431,58 @@ export default function Home() {
       { onSubmit: handleSubmit, className: "bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3" },
       React.createElement(
         "div",
-        { className: "flex items-center justify-between gap-2" },
-        React.createElement("h2", { className: "text-sm font-semibold" }, "残高を記録"),
+        { className: "space-y-2" },
         React.createElement(
-          "button",
-          {
-            type: "button",
-            onClick: handlePasteFromClipboard,
-            className: "text-xs bg-indigo-600 active:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-medium",
-          },
-          "コピーした文字から自動入力"
-        )
+          "div",
+          { className: "flex items-center justify-between gap-2" },
+          React.createElement("h2", { className: "text-sm font-semibold" }, "残高を記録"),
+          React.createElement(
+            "div",
+            { className: "flex gap-1.5" },
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: handlePasteFromClipboard,
+                className: "text-xs bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-bold shadow",
+              },
+              "コピーした文字から自動入力"
+            ),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowPasteBox(!showPasteBox),
+                className: "text-xs bg-slate-800 text-slate-300 px-2.5 py-1.5 rounded-lg",
+              },
+              "手動"
+            )
+          )
+        ),
+        showPasteBox &&
+          React.createElement(
+            "div",
+            { className: "p-2.5 bg-slate-950 border border-blue-800/70 rounded-lg space-y-2" },
+            React.createElement("textarea", {
+              rows: 3,
+              value: manualText,
+              onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => setManualText(e.target.value),
+              placeholder: "ここにMoneytreeの文字を貼り付け...",
+              className: "w-full bg-slate-900 border border-slate-800 rounded p-2 text-white text-xs",
+            }),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => parseAndFill(manualText),
+                className: "w-full bg-blue-600 text-white py-1.5 rounded font-bold text-xs",
+              },
+              "貼り付けた文字を反映する"
+            )
+          )
       ),
+
+
       React.createElement(
         "div",
         { className: "grid grid-cols-2 gap-2 text-xs" },
@@ -567,8 +622,13 @@ export default function Home() {
                 React.createElement(
                   "button",
                   {
-                    onClick: () => saveAll(records.filter((item) => item.id !== r.id)),
-                    className: "text-slate-500 px-2 py-1",
+                    onClick: () => {
+                      if (window.confirm(`${r.date} の記録を削除してもよろしいですか？`)) {
+                        saveAll(records.filter((item) => item.id !== r.id));
+                        notify(`${r.date} を削除しました`);
+                      }
+                    },
+                    className: "text-rose-400/80 hover:text-rose-400 px-2 py-1",
                   },
                   "削除"
                 )
