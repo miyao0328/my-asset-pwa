@@ -1,1 +1,9 @@
-﻿{"name":"資産推移トラッカー","short_name":"資産グラフ","start_url":"/my-asset-pwa/","scope":"/my-asset-pwa/","display":"standalone","background_color":"#020617","theme_color":"#020617"}
+{
+  "name": "資産推移トラッカー（Moneytree長期管理）",
+  "short_name": "資産推移",
+  "start_url": "/my-asset-pwa/",
+  "scope": "/my-asset-pwa/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617"
+}
