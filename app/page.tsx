@@ -10,7 +10,6 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { Plus, Download, Trash2, CheckCircle2 } from "lucide-react";
 
 type AssetRecord = {
   id: string;
@@ -109,141 +108,91 @@ export default function Home() {
     a.click();
   };
 
-  return (
-    <main className="mx-auto max-w-md min-h-screen bg-slate-950 text-slate-100 p-4 pb-20 space-y-5">
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 bg-emerald-600 text-white text-xs px-4 py-2 rounded-full shadow-lg">
-          <CheckCircle2 className="w-4 h-4" />
-          {toast}
-        </div>
-      )}
-
-      <header className="flex items-center justify-between pt-2">
-        <h1 className="text-lg font-bold">資産推移グラフ</h1>
-        <button onClick={exportJson} className="flex items-center gap-1 text-xs bg-slate-800 px-3 py-1.5 rounded-full text-slate-300">
-          <Download className="w-3.5 h-3.5" />
-          バックアップ
-        </button>
-      </header>
-
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {(Object.keys(CATEGORIES) as CategoryKey[]).map((k) => (
-          <button
-            key={k}
-            onClick={() => setCat(k)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${
-              cat === k ? "bg-white text-slate-950" : "bg-slate-900 text-slate-400"
-            }`}
-          >
-            {CATEGORIES[k].label}
-          </button>
-        ))}
-      </div>
-
-      <section className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-4">
-        <div>
-          <p className="text-xs text-slate-400">{CATEGORIES[cat].label}（最新）</p>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold">¥{latest.toLocaleString()}</span>
-            {chartData.length > 1 && (
-              <span className={`text-xs font-medium ${diff >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                {diff >= 0 ? "+" : ""}{diff.toLocaleString()}円
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="h-56 w-full">
-          {chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-xs text-slate-500">
-              下のフォームから最初の残高を記録してください
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={(v) => v.slice(2, 7)} />
-                <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={(v) => `${Math.round(v / 10000)}万`} width={42} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "12px" }}
-                  formatter={(v: any) => [`¥${v.toLocaleString()}`, CATEGORIES[cat].label]}
-                />
-                <Area type="monotone" dataKey={cat} stroke={CATEGORIES[cat].color} strokeWidth={2} fill={CATEGORIES[cat].color} fillOpacity={0.2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
-        <div className="grid grid-cols-4 gap-2 pt-1">
-          {(["3M", "1Y", "3Y", "ALL"] as PeriodKey[]).map((p) => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`py-1 rounded-lg text-xs font-medium ${
-                period === p ? "bg-slate-700 text-white" : "bg-slate-950 text-slate-400"
-              }`}
-            >
-              {p === "ALL" ? "全期間" : p}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <form onSubmit={handleSubmit} className="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">残高を記録</h2>
-          <span className="text-[11px] text-slate-400">※前回値が自動入力済み</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5 text-xs">
-          <div className="col-span-2">
-            <label className="text-slate-400 block mb-1">記録日</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
-          </div>
-          <div>
-            <label className="text-slate-400 block mb-1">普通預金 (円)</label>
-            <input type="number" inputMode="numeric" value={bank} onChange={(e) => setBank(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
-          </div>
-          <div>
-            <label className="text-slate-400 block mb-1">NISA口座 (円)</label>
-            <input type="number" inputMode="numeric" value={nisa} onChange={(e) => setNisa(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
-          </div>
-          <div>
-            <label className="text-slate-400 block mb-1">Suica (円)</label>
-            <input type="number" inputMode="numeric" value={suica} onChange={(e) => setSuica(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
-          </div>
-          <div>
-            <label className="text-rose-400 block mb-1">クレカ負債 (円)</label>
-            <input type="number" inputMode="numeric" value={card} onChange={(e) => setCard(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" required />
-          </div>
-        </div>
-
-        <button type="submit" className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 text-white font-medium text-sm py-2.5 rounded-xl">
-          <Plus className="w-4 h-4" />
-          この内容で記録する
-        </button>
-      </form>
-
-      {records.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold text-slate-400">記録履歴</h3>
-          <div className="space-y-1.5">
-            {[...records].reverse().map((r) => (
-              <div key={r.id} className="flex items-center justify-between bg-slate-900/60 px-3 py-2 rounded-lg text-xs border border-slate-800/80">
-                <div>
-                  <span className="font-medium text-slate-200">{r.date}</span>
-                  <span className="ml-3 text-emerald-400">
-                    純資産 ¥{(r.bank + r.nisa + r.suica - r.creditCard).toLocaleString()}
-                  </span>
-                </div>
-                <button onClick={() => saveAll(records.filter((item) => item.id !== r.id))} className="text-slate-500 p-1">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </main>
+  const e = React.createElement;
+  return e("main", { className: "mx-auto max-w-md min-h-screen bg-slate-950 text-slate-100 p-4 pb-20 space-y-5" },
+    toast && e("div", { className: "fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs px-4 py-2 rounded-full shadow-lg" }, toast),
+    e("header", { className: "flex items-center justify-between pt-2" },
+      e("h1", { className: "text-lg font-bold" }, "資産推移グラフ"),
+      e("button", { onClick: exportJson, className: "text-xs bg-slate-800 px-3 py-1.5 rounded-full text-slate-300" }, "バックアップ")
+    ),
+    e("div", { className: "flex gap-1.5 overflow-x-auto pb-1" },
+      (Object.keys(CATEGORIES) as CategoryKey[]).map((k) =>
+        e("button", {
+          key: k,
+          onClick: () => setCat(k),
+          className: `px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${cat === k ? "bg-white text-slate-950" : "bg-slate-900 text-slate-400"}`
+        }, CATEGORIES[k].label)
+      )
+    ),
+    e("section", { className: "bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-4" },
+      e("div", null,
+        e("p", { className: "text-xs text-slate-400" }, `${CATEGORIES[cat].label}（最新）`),
+        e("div", { className: "flex items-baseline gap-2 mt-1" },
+          e("span", { className: "text-2xl font-bold" }, `¥${latest.toLocaleString()}`),
+          chartData.length > 1 && e("span", { className: `text-xs font-medium ${diff >= 0 ? "text-emerald-400" : "text-rose-400"}` }, `${diff >= 0 ? "+" : ""}${diff.toLocaleString()}円`)
+        )
+      ),
+      e("div", { className: "w-full", style: { height: "220px" } },
+        chartData.length === 0
+          ? e("div", { className: "h-full flex items-center justify-center text-xs text-slate-500" }, "下のフォームから最初の残高を記録してください")
+          : e(ResponsiveContainer, { width: "100%", height: 220 },
+              e(AreaChart, { data: chartData, margin: { top: 10, right: 10, left: 0, bottom: 0 } },
+                e(CartesianGrid, { strokeDasharray: "3 3", stroke: "#1e293b" }),
+                e(XAxis, { dataKey: "date", tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: string) => v.slice(2, 7) }),
+                e(YAxis, { tick: { fontSize: 10, fill: "#94a3b8" }, tickFormatter: (v: number) => `${Math.round(v / 10000)}万`, width: 42 }),
+                e(Tooltip, { contentStyle: { backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "12px" }, formatter: (v: any) => [`¥${Number(v).toLocaleString()}`, CATEGORIES[cat].label] }),
+                e(Area, { type: "monotone", dataKey: cat, stroke: CATEGORIES[cat].color, strokeWidth: 2, fill: CATEGORIES[cat].color, fillOpacity: 0.2, dot: { r: 4, fill: CATEGORIES[cat].color } })
+              )
+            )
+      ),
+      e("div", { className: "grid grid-cols-4 gap-2 pt-1" },
+        (["3M", "1Y", "3Y", "ALL"] as PeriodKey[]).map((p) =>
+          e("button", { key: p, onClick: () => setPeriod(p), className: `py-1 rounded-lg text-xs font-medium ${period === p ? "bg-slate-700 text-white" : "bg-slate-950 text-slate-400"}` }, p === "ALL" ? "全期間" : p)
+        )
+      )
+    ),
+    e("form", { onSubmit: handleSubmit, className: "bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3" },
+      e("div", { className: "flex items-center justify-between" },
+        e("h2", { className: "text-sm font-semibold" }, "残高を記録"),
+        e("span", { className: "text-[11px] text-slate-400" }, "※前回値が自動入力済み")
+      ),
+      e("div", { className: "grid grid-cols-2 gap-2.5 text-xs" },
+        e("div", { className: "col-span-2" },
+          e("label", { className: "text-slate-400 block mb-1" }, "記録日"),
+          e("input", { type: "date", value: date, onChange: (ev: any) => setDate(ev.target.value), className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white", required: true })
+        ),
+        e("div", null,
+          e("label", { className: "text-slate-400 block mb-1" }, "普通預金 (円)"),
+          e("input", { type: "number", inputMode: "numeric", value: bank, onChange: (ev: any) => setBank(ev.target.value), className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white", required: true })
+        ),
+        e("div", null,
+          e("label", { className: "text-slate-400 block mb-1" }, "NISA口座 (円)"),
+          e("input", { type: "number", inputMode: "numeric", value: nisa, onChange: (ev: any) => setNisa(ev.target.value), className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white", required: true })
+        ),
+        e("div", null,
+          e("label", { className: "text-slate-400 block mb-1" }, "Suica (円)"),
+          e("input", { type: "number", inputMode: "numeric", value: suica, onChange: (ev: any) => setSuica(ev.target.value), className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white", required: true })
+        ),
+        e("div", null,
+          e("label", { className: "text-rose-400 block mb-1" }, "クレカ負債 (円)"),
+          e("input", { type: "number", inputMode: "numeric", value: card, onChange: (ev: any) => setCard(ev.target.value), className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white", required: true })
+        )
+      ),
+      e("button", { type: "submit", className: "w-full bg-emerald-600 text-white font-medium text-sm py-2.5 rounded-xl" }, "＋ この内容で記録する")
+    ),
+    records.length > 0 && e("section", { className: "space-y-2" },
+      e("h3", { className: "text-xs font-semibold text-slate-400" }, "記録履歴"),
+      e("div", { className: "space-y-1.5" },
+        [...records].reverse().map((r) =>
+          e("div", { key: r.id, className: "flex items-center justify-between bg-slate-900/60 px-3 py-2 rounded-lg text-xs border border-slate-800/80" },
+            e("div", null,
+              e("span", { className: "font-medium text-slate-200" }, r.date),
+              e("span", { className: "ml-3 text-emerald-400" }, `純資産 ¥${(r.bank + r.nisa + r.suica - r.creditCard).toLocaleString()}`)
+            ),
+            e("button", { onClick: () => saveAll(records.filter((item) => item.id !== r.id)), className: "text-slate-500 hover:text-rose-400 px-2 py-1" }, "削除")
+          )
+        )
+      )
+    )
   );
 }
