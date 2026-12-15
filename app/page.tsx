@@ -95,7 +95,7 @@ export default function Home() {
     localStorage.setItem("asset_records_v2", JSON.stringify(sorted));
   };
 
-  const parseAndFill = (rawText: string) => {
+    const parseAndFill = (rawText: string) => {
     const normalized = rawText.replace(/\r?\n/g, " ").replace(/\s+/g, " ");
     const getVal = (pattern: string) => {
       const m = normalized.match(
@@ -129,6 +129,7 @@ export default function Home() {
       setShowPasteBox(true);
     }
   };
+
 
   const handlePasteFromClipboard = async () => {
     try {
