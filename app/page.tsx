@@ -98,17 +98,18 @@ export default function Home() {
     const parseAndFill = (rawText: string) => {
     const normalized = rawText.replace(/\r?\n/g, " ").replace(/\s+/g, " ");
     const getVal = (pattern: string) => {
-      const m = normalized.match(
-        new RegExp(`(?:${pattern})\\s*[^0-9]{0,25}?[-−]?[¥￥]\\s*([0-9,]+)`)
-      );
-      return m && m[1] ? m[1].replace(/,/g, "") : "";
-    };
+    const m = normalized.match(
+     new RegExp(`(?:${pattern})[^0-9]{0,25}([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})`)
+   );
+   return m && m[1] ? m[1].replace(/,/g, "") : "";
+ };
 
     const vNisa = getVal("投資信託\\s*新NISA口座|新NISA口座|新NISA");
     const vAuBank = getVal("auじぶん銀行|普通預金");
     const vMizuho = getVal("MIZUHO|みずほ|普通(?!預金)");
     const vSuica = getVal("通勤用\\s*Suica|通勤用|スイカ|Suica");
-    const vAuCard = getVal("au\\s*PAY\\s*ゴールド|ゴールド\\s*Mastercard|ゴールドマスター");
+    const vAuCard = getVal("au\\s*PAY\\s*ゴールド|ゴールド\\s*Mastercard|負債[^0-9]{0,25}[0-9,]+\\s*クレジットカード");
+
     const vEpos = getVal("エポスゴールドカード|エポスゴールド");
 
     let count = 0;
