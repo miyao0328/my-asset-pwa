@@ -44,6 +44,7 @@ export default function Home() {
   const [records, setRecords] = useState<AssetRecord[]>([]);
   const [cat, setCat] = useState<CategoryKey>("netWorth");
   const [yearFilter, setYearFilter] = useState<string>("ALL");
+  const [historyYearFilter, setHistoryYearFilter] = useState<string>("ALL");
   const [toast, setToast] = useState<string | null>(null);
   const [showBulk, setShowBulk] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -589,11 +590,48 @@ export default function Home() {
       React.createElement(
         "section",
         { className: "space-y-2" },
-        React.createElement("h3", { className: "text-xs font-semibold text-slate-400" }, "記録履歴（編集で修正可能）"),
+         React.createElement(
+          "div",
+          { className: "flex items-center justify-between" },
+          React.createElement("h3", { className: "text-xs font-semibold text-slate-400" }, "記録履歴（編集で修正可能）"),
+          React.createElement(
+            "div",
+            { className: "flex gap-1 overflow-x-auto" },
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => setHistoryYearFilter("ALL"),
+                className: `px-2 py-0.5 rounded text-[11px] whitespace-nowrap ${
+                  historyYearFilter === "ALL" ? "bg-slate-700 text-white" : "bg-slate-900 text-slate-400"
+                }`,
+              },
+              "全期間"
+            ),
+            availableYears.map((y) =>
+              React.createElement(
+                "button",
+                {
+                  key: y,
+                  type: "button",
+                  onClick: () => setHistoryYearFilter(y),
+                  className: `px-2 py-0.5 rounded text-[11px] whitespace-nowrap ${
+                    historyYearFilter === y ? "bg-slate-700 text-white" : "bg-slate-900 text-slate-400"
+                  }`,
+                },
+                `${y}年`
+              )
+            )
+          )
+        ),
         React.createElement(
           "div",
           { className: "space-y-1.5" },
-          [...records].reverse().map((r) =>
+          [...records]
+            .filter((r) => historyYearFilter === "ALL" || r.date.startsWith(historyYearFilter))
+            .reverse()
+            .map((r) =>
+
             React.createElement(
               "div",
               {
