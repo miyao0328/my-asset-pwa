@@ -64,6 +64,13 @@ export default function Home() {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   };
+  
+  const shiftDate = (days: number) => {
+  const [y, m, d] = date.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  const next = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    setDate(next);
+  };
 
   const fillForm = (r: AssetRecord) => {
     setDate(r.date);
@@ -493,93 +500,75 @@ export default function Home() {
           "div",
           { className: "col-span-2" },
           React.createElement("label", { className: "text-slate-400 block mb-1" }, "記録日"),
-          React.createElement("input", {
-            type: "date",
-            value: date,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
+          React.createElement(
+            "div",
+            { className: "flex items-center gap-1.5" },
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => shiftDate(-1),
+                className: "bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg font-bold shrink-0",
+              },
+              "◀"
+            ),
+            React.createElement("input", {
+              type: "date",
+              value: date,
+              onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value),
+              className: "flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
+              required: true,
+            }),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => shiftDate(1),
+                className: "bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg font-bold shrink-0",
+              },
+              "▶"
+            )
+          )
         ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-blue-400 block mb-1" }, "新NISA (円)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: nisa,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setNisa(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-cyan-400 block mb-1" }, "auじぶん銀行 (円)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: auBank,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setAuBank(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-sky-400 block mb-1" }, "MIZUHO (円)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: mizuho,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setMizuho(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-lime-400 block mb-1" }, "通勤用Suica (円)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: suica,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSuica(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-rose-400 block mb-1" }, "auPAYゴールド (負債)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: auCard,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setAuCard(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
-        ),
-        React.createElement(
-          "div",
-          null,
-          React.createElement("label", { className: "text-rose-400 block mb-1" }, "エポスゴールド (負債)"),
-          React.createElement("input", {
-            type: "number",
-            inputMode: "numeric",
-            value: eposCard,
-            onChange: (e: React.ChangeEvent<HTMLInputElement>) => setEposCard(e.target.value),
-            className: "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white",
-            required: true,
-          })
+        ...[
+          { label: "新NISA (円)", color: "text-blue-400", val: nisa, set: setNisa },
+          { label: "auじぶん銀行 (円)", color: "text-cyan-400", val: auBank, set: setAuBank },
+          { label: "MIZUHO (円)", color: "text-sky-400", val: mizuho, set: setMizuho },
+          { label: "通勤用Suica (円)", color: "text-lime-400", val: suica, set: setSuica },
+          { label: "auPAYゴールド (負債)", color: "text-rose-400", val: auCard, set: setAuCard },
+          { label: "エポスゴールド (負債)", color: "text-rose-400", val: eposCard, set: setEposCard },
+        ].map((f) =>
+          React.createElement(
+            "div",
+            { key: f.label },
+            React.createElement("label", { className: `${f.color} block mb-1` }, f.label),
+            React.createElement(
+              "div",
+              { className: "relative flex items-center" },
+              React.createElement("input", {
+                type: "number",
+                inputMode: "numeric",
+                value: f.val,
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => f.set(e.target.value),
+                className: "w-full bg-slate-950 border border-slate-800 rounded-lg pl-2.5 pr-7 py-2 text-white",
+                required: true,
+              }),
+              f.val !== "" &&
+                React.createElement(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => f.set(""),
+                    className: "absolute right-1.5 text-slate-400 hover:text-white bg-slate-800/80 rounded-full w-5 h-5 flex items-center justify-center text-[11px]",
+                  },
+                  "×"
+                )
+            )
+          )
         )
       ),
+
+
       React.createElement(
         "button",
         { type: "submit", className: "w-full bg-emerald-600 text-white font-medium text-sm py-2.5 rounded-xl" },
@@ -632,48 +621,51 @@ export default function Home() {
             .reverse()
             .map((r) =>
 
-            React.createElement(
-              "div",
-              {
-                key: r.id,
-                className: "flex items-center justify-between bg-slate-900/60 px-3 py-2 rounded-lg text-xs border border-slate-800/80",
-              },
               React.createElement(
                 "div",
-                null,
-                React.createElement("span", { className: "font-medium text-slate-200" }, r.date),
+                {
+                  key: r.id,
+                  className: "flex items-center justify-between gap-2 bg-slate-900/60 px-3 py-2 rounded-lg text-xs border border-slate-800/80",
+                },
                 React.createElement(
-                  "span",
-                  { className: "ml-3 text-emerald-400" },
-                  `純資産 ¥${(r.nisa + r.auBank + r.mizuho + r.suica - r.auCard - r.eposCard).toLocaleString()}`
-                )
-              ),
-              React.createElement(
-                "div",
-                { className: "flex gap-1" },
-                React.createElement(
-                  "button",
-                  {
-                    onClick: () => fillForm(r),
-                    className: "text-sky-400 px-2 py-1",
-                  },
-                  "編集"
+                  "div",
+                  { className: "flex items-center gap-2 min-w-0 truncate" },
+                  React.createElement("span", { className: "font-medium text-slate-200 shrink-0" }, r.date),
+                  React.createElement(
+                    "span",
+                    { className: "text-emerald-400 truncate" },
+                    `¥${(r.nisa + r.auBank + r.mizuho + r.suica - r.auCard - r.eposCard).toLocaleString()}`
+                  )
                 ),
                 React.createElement(
-                  "button",
-                  {
-                    onClick: () => {
-                      if (window.confirm(`${r.date} の記録を削除してもよろしいですか？`)) {
-                        saveAll(records.filter((item) => item.id !== r.id));
-                        notify(`${r.date} を削除しました`);
-                      }
+                  "div",
+                  { className: "flex items-center gap-1.5 shrink-0" },
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => fillForm(r),
+                      className: "bg-slate-800 text-sky-400 px-2.5 py-1 rounded whitespace-nowrap",
                     },
-                    className: "text-rose-400/80 hover:text-rose-400 px-2 py-1",
-                  },
-                  "削除"
+                    "編集"
+                  ),
+                  React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        if (window.confirm(`${r.date} の記録を削除してもよろしいですか？`)) {
+                          saveAll(records.filter((item) => item.id !== r.id));
+                          notify(`${r.date} を削除しました`);
+                        }
+                      },
+                      className: "bg-slate-800 text-rose-400 px-2.5 py-1 rounded whitespace-nowrap",
+                    },
+                    "削除"
+                  )
                 )
               )
-            )
+
           )
         )
       )
